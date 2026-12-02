@@ -6,7 +6,7 @@
 
 [![Docker Image](https://img.shields.io/badge/docker-icenoproblem%2Fworkbuddy--signin--web-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/icenoproblem/workbuddy-signin-web)
 [![License: MIT](https://img.shields.io/badge/License-MIT-8B5CF6)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-amd64%20%7C%20arm64-0EA5E9)]()
+[![Platform](https://img.shields.io/badge/Platform-amd64-0EA5E9)]()
 
 ## 目录
 
@@ -105,7 +105,7 @@ services:
 docker compose up -d
 ```
 
-第一次会拉镜像，约 450MB，网络慢就等几分钟。看状态：
+第一次会拉镜像，约 450MB，网络慢就等几分钟。常用 tag：`latest` 完整版、`lite` 精简版（146MB，见文末问答）、`1.5.0` 锁版本。看状态：
 
 ```bash
 docker compose ps
@@ -365,7 +365,13 @@ docker pull icenoproblem/workbuddy-signin-web:lite
 
 **支持 arm64 吗**
 
-支持。群晖、树莓派这类 arm 机器直接拉 `latest` 就是对应架构。
+源码支持，仓库里的 GitHub Actions 也是按 amd64 + arm64 双架构写的。Docker Hub 上现成的 `latest` 和 `lite` 是 amd64 单架构，arm 机器（群晖、树莓派、M 系列 Mac）要么自己构建，要么等有人在 arm 机器上推一份：
+
+```bash
+docker buildx build --platform linux/arm64 -t 你的名字/workbuddy-signin-web:arm64 --push .
+```
+
+想让我这边也出 arm64，需要一台能跑 arm 构建的机器或者配好 QEMU 的环境。
 
 ## HTTP 接口
 
