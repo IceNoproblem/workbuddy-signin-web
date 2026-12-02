@@ -105,7 +105,7 @@ services:
 docker compose up -d
 ```
 
-第一次会拉镜像，大概 700MB，网络慢就等几分钟。看状态：
+第一次会拉镜像，约 450MB，网络慢就等几分钟。看状态：
 
 ```bash
 docker compose ps
@@ -241,7 +241,7 @@ docker compose pull
 docker compose up -d
 ```
 
-数据卷不动，升级只换镜像。想锁定版本就把 `:latest` 换成 `:1.3.0` 这样的具体 tag。
+数据卷不动，升级只换镜像。想锁定版本就把 `:latest` 换成 `:1.5.0` 这样的具体 tag。
 
 回滚：
 
@@ -338,9 +338,30 @@ CLI 首次运行要下依赖，慢一点正常，等 30 秒。还是不行看日
 
 不行。两份凭据会互相把对方的 token 踢下线，表现是随机一天签到失败。只留一个容器。
 
-**镜像多大**
+**镜像多大，为什么这么大**
 
-约 700MB，大头是 CodeBuddy CLI 和 node 运行时。国内拉取慢可以配镜像加速。
+`latest` 约 445MB，拆开看：
+
+| 组成 | 体积 | 干什么用 |
+| --- | --- | --- |
+| 本项目代码（app.py、signin.py、前端） | 0.25MB | 签到、界面、通知，全部逻辑都在这 |
+| Python 3.11 基础镜像 | 约 130MB | 运行环境 |
+| node 运行时 | 约 150MB | 只用来跑 CodeBuddy CLI |
+| CodeBuddy CLI（腾讯官方 npm 包，已修剪） | 约 165MB | 只在「扫码登录」时用 |
+
+签到、成长中心、通知全是 Python 直接打 HTTPS 接口，不经过 CLI。CLI 唯一的作用是在容器里生成那张登录二维码，没有它就只能在别处登录再导入凭据。
+
+原包 342MB，构建时删掉了跟登录无关的部分：web-ui 资源、dist-server、sandbox 二进制、非 Linux 平台的 ripgrep、npm 缓存、node 头文件。再往下删就要动登录流程本身了。
+
+**想更小：精简版 146MB**
+
+```bash
+docker pull icenoproblem/workbuddy-signin-web:lite
+```
+
+没有 node 和 CLI，其余功能完全一样。代价是容器内不能扫码，凭据要在「登录与凭据」页面导入：在任意一台装了 WorkBuddy 或 CodeBuddy 的机器上登录一次，把 `Tencent-Cloud.coding-copilot.info` 复制过来粘进去即可。凭据 28 天到期，到期后还得再导入一次。
+
+一句话：想省 300MB 就换 lite，想省事就用 `latest`。
 
 **支持 arm64 吗**
 

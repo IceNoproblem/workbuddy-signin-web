@@ -40,6 +40,7 @@ def local_now():
 
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/app/data"))
 APP_DIR = Path(os.environ.get("APP_DIR", "/app"))
+HUB_IMAGE = "icenoproblem/workbuddy-signin-web"
 SIGNIN_PY = APP_DIR / "signin.py"
 CLI_BIN = os.environ.get("CODEBUDDY_BIN", "/root/.local/bin/codebuddy")
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -734,7 +735,8 @@ def login_worker(sid):
     try:
         if not Path(CLI_BIN).exists():
             st["status"] = "error"
-            st["message"] = "容器内找不到 CodeBuddy CLI: %s" % CLI_BIN
+            st["message"] = ("当前镜像没有内置 CodeBuddy CLI，无法在容器内扫码登录。"
+                            "请在「登录与凭据」里导入凭据文件，或改用完整版镜像 %s:latest" % HUB_IMAGE)
             return
         master, slave = pty.openpty()
         env = build_env(with_notify=False)
@@ -886,7 +888,7 @@ def scheduler_worker():
 
 ensure_dirs()
 CFG = load_config()
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.5.0"
 app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="/static")
 app.secret_key = CFG["secret_key"]
 app.config.update(

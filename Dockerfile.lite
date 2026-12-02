@@ -1,0 +1,39 @@
+# 精简版：不含 CodeBuddy CLI，也就没有 node 和那 340MB 的包。
+# 代价是容器内无法扫码登录，凭据要通过「登录与凭据」页面导入。
+FROM python:3.11-slim-bookworm
+
+LABEL org.opencontainers.image.title="workbuddy-signin-web-lite" \
+      org.opencontainers.image.description="WorkBuddy 签到控制台精简版，不含 CodeBuddy CLI，凭据需导入" \
+      org.opencontainers.image.source="https://github.com/IceNoproblem/workbuddy-signin-web" \
+      org.opencontainers.image.licenses="MIT"
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONIOENCODING=utf-8 \
+    APP_DIR=/app \
+    DATA_DIR=/app/data \
+    XDG_DATA_HOME=/app/data/xdg \
+    CODEBUDDY_BIN=/nonexistent/codebuddy \
+    WEB_PORT=8080 \
+    LOG_RETENTION_DAYS=30 \
+    TZ=Asia/Shanghai
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates tzdata \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY requirements.txt /app/requirements.txt
+ARG PIP_INDEX_URL=https://pypi.org/simple
+RUN pip install --no-cache-dir -i ${PIP_INDEX_URL} -r /app/requirements.txt
+
+COPY signin.py /app/signin.py
+COPY app.py /app/app.py
+COPY static /app/static
+
+VOLUME ["/app/data"]
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=4)" || exit 1
+
+CMD ["python3", "/app/app.py"]

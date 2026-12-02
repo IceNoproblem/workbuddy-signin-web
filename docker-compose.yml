@@ -1,5 +1,6 @@
 services:
   signin-web:
+    # 精简版（146MB，不含扫码登录）把下面这行改成 :lite
     image: icenoproblem/workbuddy-signin-web:latest
     container_name: workbuddy-signin-web
     restart: unless-stopped

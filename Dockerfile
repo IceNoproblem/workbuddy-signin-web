@@ -37,12 +37,19 @@ RUN set -eux; \
         @tencent-ai/codebuddy-code@${CODEBUDDY_VERSION}; \
     ln -sf ../lib/node_modules/@tencent-ai/codebuddy-code/bin/codebuddy /usr/local/bin/codebuddy; \
     ln -sf ../lib/node_modules/@tencent-ai/codebuddy-code/bin/codebuddy /usr/local/bin/cbc; \
+    CLI_DIR=/usr/local/lib/node_modules/@tencent-ai/codebuddy-code; \
     rm -rf /root/.npm /tmp/* /usr/local/include \
            /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
            /usr/local/lib/node_modules/corepack /usr/local/bin/corepack \
-           /usr/local/lib/node_modules/@tencent-ai/codebuddy-code/vendor/ripgrep/*-darwin \
-           /usr/local/lib/node_modules/@tencent-ai/codebuddy-code/vendor/ripgrep/*-win32 \
-           /usr/local/lib/node_modules/@tencent-ai/codebuddy-code/CHANGELOG.md; \
+           ${CLI_DIR}/CHANGELOG.md \
+           ${CLI_DIR}/dist-server \
+           ${CLI_DIR}/dist/web-ui \
+           ${CLI_DIR}/vendor/genie-trash \
+           ${CLI_DIR}/vendor/turing \
+           ${CLI_DIR}/vendor/ripgrep/*-darwin \
+           ${CLI_DIR}/vendor/ripgrep/*-win32 \
+           ${CLI_DIR}/node_modules/@tencent-ai/sandbox-cli-* \
+           ${CLI_DIR}/node_modules/@tencent-ai/sandbox-*-darwin-* ; \
     apt-get purge -y curl xz-utils; \
     apt-get autoremove -y; \
     rm -rf /var/lib/apt/lists/*; \
