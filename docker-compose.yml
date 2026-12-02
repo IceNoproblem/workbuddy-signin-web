@@ -1,0 +1,30 @@
+services:
+  signin-web:
+    image: icenoproblem/workbuddy-signin-web:latest
+    container_name: workbuddy-signin-web
+    restart: unless-stopped
+    ports:
+      # 左边是宿主机端口，冲突就改 .env 里的 WEB_PORT
+      - "${WEB_PORT:-18765}:8080"
+    volumes:
+      # 凭据、配置、日志、账号全部落在这里，换镜像不会丢
+      - ./data:/app/data
+    environment:
+      TZ: Asia/Shanghai
+      # 容器内监听端口，一般不用改
+      WEB_PORT: "8080"
+      # 日志保留天数，0 表示不自动清理
+      LOG_RETENTION_DAYS: "30"
+      # 登录失效时推送正文里带的控制台地址，不填就只提示去控制台
+      CONSOLE_URL: "${CONSOLE_URL:-}"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

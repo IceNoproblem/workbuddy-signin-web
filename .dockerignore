@@ -1,0 +1,14 @@
+data/
+.git/
+.gitignore
+__pycache__/
+*.pyc
+*.pyo
+*.bak
+*.bak-*
+test_notify.py
+README.md
+CHANGELOG.md
+docs/
+.env
+.DS_Store
