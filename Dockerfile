@@ -15,16 +15,16 @@ ENV PYTHONUNBUFFERED=1 \
     LOG_RETENTION_DAYS=30 \
     TZ=Asia/Shanghai
 
-# curl 和 xz 用来装 node，装完不删包也可以，体积影响很小
-RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates tzdata curl xz-utils \
- && rm -rf /var/lib/apt/lists/*
-
-# node 只是 CodeBuddy CLI 的运行时，直接从镜像源取官方二进制，比拉 node 基础镜像稳
+# node 运行时、CodeBuddy CLI、下载工具、清理全部放进同一层：
+# 分层文件系统下只有同层删除才真正省空间，跨层 rm 只是打白洞。
 ARG TARGETARCH=amd64
 ARG NODE_VERSION=22.14.0
 ARG NODE_MIRROR=https://npmmirror.com/mirrors/node
+ARG CODEBUDDY_VERSION=latest
+ARG NPM_REGISTRY=https://registry.npmjs.org
 RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends ca-certificates tzdata curl xz-utils; \
     case "${TARGETARCH}" in \
       amd64) NODE_ARCH=x64 ;; \
       arm64) NODE_ARCH=arm64 ;; \
@@ -33,16 +33,20 @@ RUN set -eux; \
     curl -fsSL "${NODE_MIRROR}/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${NODE_ARCH}.tar.xz" -o /tmp/node.tar.xz; \
     tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1; \
     rm -f /tmp/node.tar.xz; \
-    node --version; npm --version
-
-# CodeBuddy CLI 是公开 npm 包，镜像里不放任何预编译二进制
-ARG CODEBUDDY_VERSION=latest
-ARG NPM_REGISTRY=https://registry.npmjs.org
-RUN npm install -g --no-fund --no-audit --registry=${NPM_REGISTRY} \
-        @tencent-ai/codebuddy-code@${CODEBUDDY_VERSION} \
- && ln -sf ../lib/node_modules/@tencent-ai/codebuddy-code/bin/codebuddy /usr/local/bin/codebuddy \
- && ln -sf ../lib/node_modules/@tencent-ai/codebuddy-code/bin/codebuddy /usr/local/bin/cbc \
- && codebuddy --version
+    npm install -g --no-fund --no-audit --registry=${NPM_REGISTRY} \
+        @tencent-ai/codebuddy-code@${CODEBUDDY_VERSION}; \
+    ln -sf ../lib/node_modules/@tencent-ai/codebuddy-code/bin/codebuddy /usr/local/bin/codebuddy; \
+    ln -sf ../lib/node_modules/@tencent-ai/codebuddy-code/bin/codebuddy /usr/local/bin/cbc; \
+    rm -rf /root/.npm /tmp/* /usr/local/include \
+           /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+           /usr/local/lib/node_modules/corepack /usr/local/bin/corepack \
+           /usr/local/lib/node_modules/@tencent-ai/codebuddy-code/vendor/ripgrep/*-darwin \
+           /usr/local/lib/node_modules/@tencent-ai/codebuddy-code/vendor/ripgrep/*-win32 \
+           /usr/local/lib/node_modules/@tencent-ai/codebuddy-code/CHANGELOG.md; \
+    apt-get purge -y curl xz-utils; \
+    apt-get autoremove -y; \
+    rm -rf /var/lib/apt/lists/*; \
+    codebuddy --version
 
 WORKDIR /app
 COPY requirements.txt /app/requirements.txt
